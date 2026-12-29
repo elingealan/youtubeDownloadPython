@@ -12,12 +12,14 @@ AUDIO_FORMAT = "mp3"
 
 def progress_hook(data):
     if data["status"] == "downloading":
+        # Obtener porcentaje
         percent_str = data.get("_percent_str", "0%").strip().replace("%", "")
         try:
             percent = float(percent_str)
         except:
             percent = 0
 
+        # Actualizar barra y texto
         progress_var.set(percent)
         percent_label.config(text=f"{percent:.1f}%")
         status_label.config(text="Descargando...")
@@ -26,7 +28,7 @@ def progress_hook(data):
     elif data["status"] == "finished":
         progress_var.set(100)
         percent_label.config(text="100%")
-        status_label.config(text="Convirtiendo y limpiando audio...")
+        status_label.config(text="Convirtiendo a MP3...")
         root.update_idletasks()
 
 
@@ -38,6 +40,7 @@ def show_temp_error(message, seconds=4):
     error_win.resizable(False, False)
     error_win.attributes("-topmost", True)
 
+    # Centrar la ventana
     error_win.update_idletasks()
     x = (error_win.winfo_screenwidth() // 2) - 190
     y = (error_win.winfo_screenheight() // 2) - 60
@@ -64,31 +67,13 @@ def download_audio():
             os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
 
             options = {
-                # Preferimos formatos más limpios (m4a/aac primero)
-                "format": "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best",
-
+                "format": "bestaudio/best",
                 "outtmpl": os.path.join(DOWNLOAD_FOLDER, "%(title)s.%(ext)s"),
-
-                "postprocessors": [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": AUDIO_FORMAT,
-                        "preferredquality": AUDIO_QUALITY,
-                    }
-                ],
-
-                # ESTO ES LO NUEVO → elimina el silencio del final e inicio
-                "postprocessor_args": {
-                    "ffmpeg": [
-                        "-af",
-                        # Quita silencio del inicio y del final
-                        "silenceremove=start_periods=1:start_duration=0.1:start_threshold=-50dB,"
-                        "areverse,"
-                        "silenceremove=start_periods=1:start_duration=0.1:start_threshold=-50dB,"
-                        "areverse"
-                    ]
-                },
-
+                "postprocessors": [{
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": AUDIO_FORMAT,
+                    "preferredquality": AUDIO_QUALITY,
+                }],
                 "noplaylist": True,
                 "progress_hooks": [progress_hook],
                 "retries": 5,
